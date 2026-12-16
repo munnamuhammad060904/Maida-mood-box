@@ -1,0 +1,2801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Maida's Mood Box" />
+  <meta name="theme-color" content="#2d172c" />
+  <title>Maida's Mood Box</title>
+
+  <!-- Dynamic Favicon, Apple Touch Icon & Manifest injected at runtime via 512x512 Canvas -->
+  <link id="dynamicFavicon" rel="icon" type="image/png" />
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" sizes="512x512" />
+  <link id="dynamicManifest" rel="manifest" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS, PRO-MOTION SPRING EASINGS & LUXURY PALETTE
+       ========================================================================== */
+    :root {
+      --bg-grad-1: #1d0f1e;
+      --bg-grad-2: #341831;
+      --bg-grad-3: #4f223d;
+      --accent-rose: #ff7eb3;
+      --accent-rose-soft: #ffb3d1;
+      --accent-gold: #ffd98e;
+      --accent-lavender: #d8b4fe;
+      --glass-bg: rgba(255, 240, 247, 0.088);
+      --glass-bg-elevated: rgba(255, 242, 248, 0.135);
+      --glass-border: rgba(255, 214, 232, 0.24);
+      --glass-border-strong: rgba(255, 217, 142, 0.44);
+      --text-primary: #fff7fb;
+      --text-secondary: rgba(255, 232, 242, 0.84);
+      --text-muted: rgba(255, 214, 232, 0.62);
+
+      /* 120Hz ProMotion Spring Curves */
+      --spring-bouncy: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+
+      /* Safe Area Insets for iPhone Dynamic Island & Home Indicator */
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+      --safe-left: env(safe-area-inset-left, 16px);
+      --safe-right: env(safe-area-inset-right, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Georgia, serif;
+      color: var(--text-primary);
+      background: linear-gradient(155deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 52%, var(--bg-grad-3) 100%);
+      background-attachment: fixed;
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================================
+       2. FULL-SCREEN AMBIENT & INTERACTIVE MAGIC CANVASES
+       ========================================================================== */
+    #ambientMagicCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #touchSparkleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Ambient Aurora Glow Orbs */
+    .aurora-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(75px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.42;
+      animation: auroraFloat 16s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .aurora-orb-1 {
+      width: 280px;
+      height: 280px;
+      top: -60px;
+      left: -60px;
+      background: radial-gradient(circle, #ff7eb3, transparent 70%);
+    }
+    .aurora-orb-2 {
+      width: 320px;
+      height: 320px;
+      bottom: 8%;
+      right: -80px;
+      background: radial-gradient(circle, #c084fc, transparent 70%);
+      animation-delay: -5s;
+    }
+    .aurora-orb-3 {
+      width: 240px;
+      height: 240px;
+      top: 42%;
+      left: 20%;
+      background: radial-gradient(circle, #ffd98e, transparent 72%);
+      opacity: 0.22;
+      animation-delay: -10s;
+    }
+
+    @keyframes auroraFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(24px, -28px, 0) scale(1.12); }
+      100% { transform: translate3d(-18px, 20px, 0) scale(0.95); }
+    }
+
+    /* ==========================================================================
+       3. APP SHELL & FLOATING DYNAMIC ISLAND HEADER
+       ========================================================================== */
+    .app-container {
+      position: relative;
+      z-index: 2;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 12px) max(16px, var(--safe-right)) calc(var(--safe-bottom) + 96px) max(16px, var(--safe-left));
+    }
+
+    .top-pill-bar {
+      position: sticky;
+      top: calc(var(--safe-top) + 6px);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      border-radius: 999px;
+      background: rgba(34, 15, 34, 0.76);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.4s var(--spring-smooth), box-shadow 0.4s ease;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-heart-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff7eb3, #ffd98e);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      box-shadow: 0 0 18px rgba(255, 126, 179, 0.55);
+      animation: gentleHeartbeat 2.4s ease-in-out infinite;
+    }
+
+    @keyframes gentleHeartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.16); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.1); }
+      70% { transform: scale(1); }
+    }
+
+    .brand-title-wrap h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      background: linear-gradient(90deg, #fff7fb, #ffd98e, #ffb3d1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-title-wrap span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+    }
+
+    .sound-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border-strong);
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.22), rgba(255, 217, 142, 0.16));
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.28s var(--spring-bouncy), background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .sound-pill-btn:active {
+      transform: scale(0.91);
+    }
+
+    .sound-pill-btn.active {
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.42), rgba(255, 217, 142, 0.28));
+      box-shadow: 0 0 20px rgba(255, 126, 179, 0.4);
+    }
+
+    .sound-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+    .sound-bars i {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent-gold);
+      transition: height 0.2s ease;
+    }
+    .sound-pill-btn.active .sound-bars i:nth-child(1) { animation: eqBar 0.7s ease-in-out infinite alternate; }
+    .sound-pill-btn.active .sound-bars i:nth-child(2) { animation: eqBar 0.5s ease-in-out infinite alternate 0.2s; }
+    .sound-pill-btn.active .sound-bars i:nth-child(3) { animation: eqBar 0.8s ease-in-out infinite alternate 0.35s; }
+
+    @keyframes eqBar {
+      from { height: 3px; }
+      to { height: 12px; }
+    }
+
+    /* ==========================================================================
+       4. HERO KEEPSAKE CARD (BUILT-IN SVG EMBLEM + DAILY LOVE NOTE)
+       ========================================================================== */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      padding: 22px 20px;
+      margin-bottom: 20px;
+      background: linear-gradient(145deg, rgba(255, 232, 244, 0.14), rgba(255, 182, 214, 0.065));
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: 0 20px 44px rgba(13, 4, 14, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 220%;
+      height: 200%;
+      background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.14) 50%, transparent 58%);
+      transform: rotate(12deg);
+      animation: luxuryShimmerSweep 7s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes luxuryShimmerSweep {
+      0%, 60% { transform: translateX(-45%) rotate(12deg); }
+      100% { transform: translateX(45%) rotate(12deg); }
+    }
+
+    .hero-top-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .hero-keepsake-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #4b1d47, #8b3664, #d98695);
+      box-shadow: 0 10px 24px rgba(255, 126, 179, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      border: 1.5px solid rgba(255, 217, 142, 0.65);
+      animation: floatGentle 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .hero-greeting-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      background: rgba(255, 217, 142, 0.15);
+      border: 1px solid rgba(255, 217, 142, 0.34);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .hero-title {
+      font-size: 21px;
+      line-height: 1.28;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .hero-sub {
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    .love-affirmation-strip {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 18px;
+      background: rgba(26, 10, 26, 0.48);
+      border: 1px solid rgba(255, 179, 209, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.25s var(--spring-bouncy);
+    }
+
+    .love-affirmation-strip:active {
+      transform: scale(0.97);
+    }
+
+    .love-affirmation-text {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #ffeaf3;
+      font-style: italic;
+      transition: opacity 0.2s ease;
+    }
+
+    .love-refresh-pill {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 126, 179, 0.24);
+      font-size: 14px;
+    }
+
+    /* ==========================================================================
+       5. 10-MOOD LUXURY GLASSMORPHIC GRID (BUILT-IN HTML + 3D TILT + SPRING)
+       ========================================================================== */
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 4px 14px;
+    }
+
+    .section-heading h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.2px;
+    }
+
+    .section-heading span {
+      font-size: 12px;
+      color: var(--accent-rose-soft);
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 13px;
+    }
+
+    .mood-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 16px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 28px rgba(10, 3, 12, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.35s var(--spring-bouncy), border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .mood-card:hover {
+      border-color: var(--glass-border-strong);
+      background: var(--glass-bg-elevated);
+      box-shadow: 0 18px 36px rgba(255, 126, 179, 0.24);
+    }
+
+    .mood-card:active {
+      transform: scale(0.94) !important;
+    }
+
+    .mood-card-glow {
+      position: absolute;
+      inset: 0;
+      opacity: 0.22;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .mood-card:hover .mood-card-glow {
+      opacity: 0.38;
+    }
+
+    .mood-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .mood-emoji-orb {
+      width: 42px;
+      height: 42px;
+      border-radius: 15px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      transition: transform 0.4s var(--spring-bouncy);
+    }
+
+    .mood-card:hover .mood-emoji-orb {
+      transform: scale(1.12) rotate(-6deg);
+    }
+
+    .mood-day-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 217, 142, 0.16);
+      border: 1px solid rgba(255, 217, 142, 0.34);
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .mood-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .mood-urdu-sub {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .mood-mini-progress {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .mood-mini-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff7eb3, #ffd98e);
+      transition: width 0.5s var(--spring-smooth);
+    }
+
+    /* ==========================================================================
+       6. MOOD EXPERIENCE VIEW (SPRING MODAL / FULL-SCREEN SHEET)
+       ========================================================================== */
+    .mood-detail-view {
+      display: none;
+      opacity: 0;
+      transform: translate3d(0, 24px, 0) scale(0.97);
+      will-change: opacity, transform;
+    }
+
+    .mood-detail-view.active {
+      display: block;
+      animation: sheetSpringIn 0.54s var(--spring-bouncy) forwards;
+    }
+
+    .home-view.hidden {
+      display: none;
+    }
+
+    @keyframes sheetSpringIn {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 26px, 0) scale(0.965);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .detail-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .back-glass-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255, 235, 245, 0.14);
+      border: 1px solid var(--glass-border-strong);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.25s var(--spring-bouncy), background 0.25s ease;
+    }
+
+    .back-glass-btn:active {
+      transform: scale(0.92);
+    }
+
+    .detail-day-badge {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.28), rgba(255, 217, 142, 0.22));
+      border: 1px solid var(--glass-border-strong);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .detail-hero-banner {
+      border-radius: 26px;
+      padding: 20px;
+      margin-bottom: 18px;
+      background: linear-gradient(150deg, rgba(255, 224, 240, 0.14), rgba(255, 143, 191, 0.07));
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .detail-header-flex {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .detail-big-emoji {
+      width: 56px;
+      height: 56px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 20px rgba(255, 126, 179, 0.3);
+    }
+
+    .detail-title-box h2 {
+      font-size: 21px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .detail-title-box p {
+      font-size: 12.5px;
+      color: var(--accent-gold);
+      margin-top: 2px;
+    }
+
+    .detail-romantic-intro {
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+
+    /* Interactive Visual Sanctuary Box */
+    .visual-sanctuary-card {
+      border-radius: 26px;
+      padding: 16px;
+      margin-bottom: 18px;
+      background: rgba(20, 8, 22, 0.64);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.42);
+    }
+
+    .sanctuary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .sanctuary-header h3 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .sanctuary-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .interactive-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 214, 232, 0.25);
+      background: #140816;
+      touch-action: none;
+    }
+
+    #moodInteractiveCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .canvas-overlay-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: center;
+    }
+
+    .mini-action-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border-strong);
+      background: rgba(255, 126, 179, 0.2);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.24s var(--spring-bouncy), background 0.25s ease;
+    }
+
+    .mini-action-btn:active {
+      transform: scale(0.91);
+    }
+
+    .mini-action-btn.selected {
+      background: linear-gradient(135deg, #ff7eb3, #ffd98e);
+      color: #240c22;
+      border-color: transparent;
+    }
+
+    /* ==========================================================================
+       7. AAINA-E-MUSKURAHAT (3-PHOTO GALLERY FOR FEELING SAD)
+       ========================================================================== */
+    .photo-gallery-card {
+      border-radius: 26px;
+      padding: 18px;
+      margin-bottom: 18px;
+      background: linear-gradient(155deg, rgba(255, 224, 240, 0.13), rgba(216, 180, 254, 0.08));
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.36);
+    }
+
+    .photo-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 4.4;
+      border-radius: 22px;
+      overflow: hidden;
+      margin-top: 12px;
+      border: 2px solid rgba(255, 217, 142, 0.45);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      background: radial-gradient(circle at top, #4f223d, #1f0e20);
+    }
+
+    .photo-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: scale(1.04);
+      transition: opacity 0.55s ease, transform 0.65s var(--spring-smooth);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .photo-slide.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .photo-slide img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-fallback-art {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: linear-gradient(160deg, #3b1938, #63274c, #281128);
+    }
+
+    .photo-fallback-art .big-frame-icon {
+      font-size: 54px;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 6px 18px rgba(255, 126, 179, 0.6));
+    }
+
+    .photo-caption-glass {
+      position: relative;
+      z-index: 2;
+      padding: 16px;
+      background: linear-gradient(to top, rgba(18, 6, 19, 0.92) 0%, rgba(18, 6, 19, 0.65) 70%, transparent 100%);
+      color: #fff;
+    }
+
+    .photo-caption-glass p {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #ffeaf4;
+    }
+
+    .photo-nav-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .photo-dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .photo-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      transition: all 0.35s var(--spring-bouncy);
+      cursor: pointer;
+    }
+
+    .photo-dot.active {
+      width: 24px;
+      background: var(--accent-gold);
+    }
+
+    /* ==========================================================================
+       7. MINI-GAMES CONTAINER (FOR BORED MOOD)
+       ========================================================================== */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px;
+      height: 100%;
+      align-content: center;
+    }
+
+    .mem-card {
+      aspect-ratio: 1;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.32), rgba(216, 180, 254, 0.22));
+      border: 1px solid rgba(255, 217, 142, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      cursor: pointer;
+      transition: transform 0.35s var(--spring-bouncy), background 0.3s ease;
+    }
+
+    .mem-card.flipped, .mem-card.matched {
+      background: rgba(255, 247, 251, 0.92);
+      color: #2d172c;
+      transform: rotateY(180deg) scale(1.03);
+    }
+
+    /* ==========================================================================
+       9. 2,000-DAY DAILY CHECKLIST & LOVE LETTERS
+       ========================================================================== */
+    .checklist-card {
+      border-radius: 26px;
+      padding: 18px 16px;
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .checklist-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .checklist-top h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .progress-counter-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 126, 179, 0.24);
+      border: 1px solid rgba(255, 126, 179, 0.45);
+      color: #ffd98e;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff7eb3, #ffd98e, #c084fc);
+      transition: width 0.55s var(--spring-bouncy);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .task-item {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(24, 9, 25, 0.54);
+      border: 1px solid rgba(255, 214, 232, 0.2);
+      cursor: pointer;
+      transition: transform 0.34s var(--spring-bouncy), background 0.3s ease, border-color 0.3s ease;
+      will-change: transform;
+    }
+
+    .task-item:active {
+      transform: scale(0.965);
+    }
+
+    .task-item.completed {
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.22), rgba(255, 217, 142, 0.14));
+      border-color: rgba(255, 217, 142, 0.55);
+    }
+
+    .task-checkbox {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 2px;
+      border: 2px solid var(--accent-rose-soft);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      color: transparent;
+      background: rgba(255, 255, 255, 0.06);
+      transition: all 0.35s var(--spring-bouncy);
+    }
+
+    .task-item.completed .task-checkbox {
+      background: linear-gradient(135deg, #ff7eb3, #ffd98e);
+      border-color: transparent;
+      color: #290e27;
+      transform: scale(1.12);
+      box-shadow: 0 0 16px rgba(255, 126, 179, 0.65);
+    }
+
+    .task-content {
+      flex: 1;
+    }
+
+    .task-type-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      background: rgba(255, 217, 142, 0.15);
+      color: var(--accent-gold);
+    }
+
+    .task-text {
+      font-size: 13.8px;
+      line-height: 1.56;
+      color: var(--text-primary);
+      transition: opacity 0.3s ease;
+    }
+
+    .task-item.completed .task-text {
+      color: #ffe9f3;
+    }
+
+    .completion-celebration-banner {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 20px;
+      text-align: center;
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.3), rgba(255, 217, 142, 0.25));
+      border: 1px solid var(--accent-gold);
+      animation: sheetSpringIn 0.5s var(--spring-bouncy);
+    }
+
+    .completion-celebration-banner.show {
+      display: block;
+    }
+
+    /* ==========================================================================
+       10. ROMANTIC FOOTER SIGNATURE
+       ========================================================================== */
+    .luxury-footer {
+      margin-top: 28px;
+      padding: 18px 14px;
+      text-align: center;
+      border-radius: 22px;
+      background: rgba(22, 9, 23, 0.48);
+      border: 1px solid rgba(255, 214, 232, 0.16);
+    }
+
+    .luxury-footer p {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #ffb3d1, #ffd98e, #ffb3d1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .luxury-footer small {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Floating Rose-Gold Aurora Orbs -->
+  <div class="aurora-orb aurora-orb-1"></div>
+  <div class="aurora-orb aurora-orb-2"></div>
+  <div class="aurora-orb aurora-orb-3"></div>
+
+  <!-- Full-Screen Ambient Hearts & Stardust Canvas -->
+  <canvas id="ambientMagicCanvas"></canvas>
+  <!-- Interactive Touch/Click Heart & Sparkle Burst Canvas -->
+  <canvas id="touchSparkleCanvas"></canvas>
+
+  <main class="app-container">
+    <!-- Floating Dynamic Island Style Header -->
+    <header class="top-pill-bar">
+      <div class="brand-mini" id="brandHomeTrigger">
+        <div class="brand-heart-badge">💝</div>
+        <div class="brand-title-wrap">
+          <h1>Maida's Mood Box</h1>
+          <span id="timeOfDaySubtitle">Sirf Maida Ke Liye</span>
+        </div>
+      </div>
+
+      <button class="sound-pill-btn" id="soundToggleBtn" aria-label="Toggle Mood Soundscape">
+        <span class="sound-bars"><i></i><i></i><i></i></span>
+        <span id="soundToggleLabel">🎵 Mood Dhun: Off</span>
+      </button>
+    </header>
+
+    <!-- ========================================================================
+         HOME VIEW: BUILT-IN HERO CARD + BUILT-IN 10 ROMANTIC MOOD CARDS
+         ======================================================================== -->
+    <section id="homeView" class="home-view">
+      <div class="hero-card">
+        <div class="hero-top-row">
+          <!-- Built-in SVG Keepsake Crystal Heart Box Emblem (Always Visible) -->
+          <div class="hero-keepsake-box" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="heartCrystal" x1="16" y1="10" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fff5fa" />
+                  <stop offset="45%" stop-color="#ff7eb3" />
+                  <stop offset="100%" stop-color="#d91e63" />
+                </linearGradient>
+                <linearGradient id="roseGoldBox" x1="12" y1="34" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ffd98e" />
+                  <stop offset="50%" stop-color="#f7a8b8" />
+                  <stop offset="100%" stop-color="#c96b84" />
+                </linearGradient>
+              </defs>
+              <rect x="14" y="34" width="36" height="20" rx="6" fill="url(#roseGoldBox)" stroke="#fff0c2" stroke-width="2" />
+              <path d="M14 40H50" stroke="#fff0c2" stroke-width="1.5" stroke-opacity="0.7" />
+              <circle cx="32" cy="40" r="3" fill="#fff3b0" />
+              <path d="M32 31C32 31 18 22 18 14.5C18 10.5 21.2 8 24.8 8C27.5 8 30 9.6 32 12.2C34 9.6 36.5 8 39.2 8C42.8 8 46 10.5 46 14.5C46 22 32 31 32 31Z" fill="url(#heartCrystal)" />
+              <circle cx="12" cy="14" r="1.8" fill="#ffe59e" />
+              <circle cx="52" cy="16" r="2" fill="#ffe59e" />
+              <circle cx="32" cy="4" r="1.6" fill="#ffffff" />
+            </svg>
+          </div>
+          <div>
+            <span class="hero-greeting-tag" id="dynamicTimeBadge">✨ Khush Aamdeed Maida</span>
+            <h2 class="hero-title" id="dynamicGreetingTitle">Assalam-o-Alaikum, Maida</h2>
+          </div>
+        </div>
+        <p class="hero-sub">
+          Maida, aap ki har muskurahat, har khamoshi aur har ehsaas boht qeemti hai. Aaj aap kaisa mehsoos kar rahi hain? Neeche apna mood chuniye...
+        </p>
+
+        <div class="love-affirmation-strip" id="loveAffirmationStrip" title="Tap for a new positive note">
+          <span class="love-affirmation-text" id="loveAffirmationText">
+            "Maida, aap ki muskurahat har mahol ko roshan aur khushgawar bana deti hai."
+          </span>
+          <span class="love-refresh-pill">✨</span>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <h2>Aaj Aap Kaisa Mehsoos Kar Rahi Hain?</h2>
+        <span>10 Khushgawar Ehsaas</span>
+      </div>
+
+      <!-- Built-In 10 Mood Cards Grid (Always Rendered Immediately) -->
+      <div class="mood-grid" id="moodGrid">
+        <button class="mood-card" data-mood="happy">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #ff7eb3, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">💖</div>
+            <span class="mood-day-pill" id="pill-happy">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Feeling Happy</div>
+          <div class="mood-urdu-sub">Khushi ke pal aur roshan muskurahat</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-happy" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="sad">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #a855f7, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">🥺</div>
+            <span class="mood-day-pill" id="pill-sad">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Feeling Sad</div>
+          <div class="mood-urdu-sub">Udaasi ko sukoon aur muskurahat mein badalna</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-sad" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="bored">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #f472b6, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">🦋</div>
+            <span class="mood-day-pill" id="pill-bored">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Feeling Bored</div>
+          <div class="mood-urdu-sub">Dilchasp mini-games aur taza khayalat</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-bored" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="alone">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #60a5fa, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">🌌</div>
+            <span class="mood-day-pill" id="pill-alone">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Feeling Alone</div>
+          <div class="mood-urdu-sub">Har qadam par achi duayein aur nek khwahishat</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-alone" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="stressed">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #34d399, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">🪷</div>
+            <span class="mood-day-pill" id="pill-stressed">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Feeling Stressed</div>
+          <div class="mood-urdu-sub">Gehri saans, thandak aur dil ka itminan</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-stressed" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="tired">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #818cf8, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">🌙</div>
+            <span class="mood-day-pill" id="pill-tired">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Feeling Tired</div>
+          <div class="mood-urdu-sub">Thakan mitaane wala pur-sukoon aaraam</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-tired" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="angry">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #fb7185, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">🌸</div>
+            <span class="mood-day-pill" id="pill-angry">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Feeling Angry</div>
+          <div class="mood-urdu-sub">Ghusse ko thandi hawa aur sukoon se door karna</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-angry" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="unmotivated">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #fbbf24, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">👑</div>
+            <span class="mood-day-pill" id="pill-unmotivated">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Unmotivated</div>
+          <div class="mood-urdu-sub">Aap ki himmat aur roshan mustaqbil</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-unmotivated" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="nostalgic">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #e879f9, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">💌</div>
+            <span class="mood-day-pill" id="pill-nostalgic">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Nostalgic</div>
+          <div class="mood-urdu-sub">Beete lamhon ki khushboo aur khubsurat yaadein</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-nostalgic" style="width:0%"></div></div>
+        </button>
+
+        <button class="mood-card" data-mood="laugh">
+          <div class="mood-card-glow" style="background:radial-gradient(circle, #f97316, transparent)"></div>
+          <div class="mood-card-top">
+            <div class="mood-emoji-orb">🥰</div>
+            <span class="mood-day-pill" id="pill-laugh">Safar 1 / 2000</span>
+          </div>
+          <div class="mood-title">Need a Laugh</div>
+          <div class="mood-urdu-sub">Halki phulki hansi aur khilkhilahat</div>
+          <div class="mood-mini-progress"><div class="mood-mini-progress-fill" id="bar-laugh" style="width:0%"></div></div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         MOOD DETAIL VIEW: INTERACTIVE SANCTUARY + 2,000-DAY NON-REPEATING TASKS
+         ======================================================================== -->
+    <section id="moodDetailView" class="mood-detail-view">
+      <div class="detail-nav-row">
+        <button class="back-glass-btn" id="backToHomeBtn">
+          <span>←</span>
+          <span>Wapas Moods Par</span>
+        </button>
+        <div class="detail-day-badge" id="detailDayBadge">Safar 1 / 2000 ✨</div>
+      </div>
+
+      <div class="detail-hero-banner">
+        <div class="detail-header-flex">
+          <div class="detail-big-emoji" id="detailBigEmoji">💖</div>
+          <div class="detail-title-box">
+            <h2 id="detailMoodTitle">Feeling Happy</h2>
+            <p id="detailSoundName">🎵 Dhun: Happy Sparkle Music Box</p>
+          </div>
+        </div>
+        <p class="detail-romantic-intro" id="detailRomanticIntro"></p>
+      </div>
+
+      <!-- Interactive Visual Canvas Sanctuary -->
+      <div class="visual-sanctuary-card">
+        <div class="sanctuary-header">
+          <h3 id="sanctuaryTitle">✨ Khushgawar Manzar</h3>
+          <span class="sanctuary-hint" id="sanctuaryHint">Screen par touch karain</span>
+        </div>
+        <div class="interactive-canvas-wrap" id="canvasWrapper">
+          <canvas id="moodInteractiveCanvas"></canvas>
+          <div id="domInteractiveOverlay" style="position:absolute; inset:0; display:none;"></div>
+        </div>
+        <div class="canvas-overlay-controls" id="sanctuaryControls"></div>
+      </div>
+
+      <!-- Daily 5 Non-Repeating Positive Tasks & Notes -->
+      <div class="checklist-card">
+        <div class="checklist-top">
+          <h3>💌 Aaj Ke 5 Khaas Paigham</h3>
+          <span class="progress-counter-pill" id="dailyProgressPill">✅ 0/5 Mukammal</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="dailyProgressFill"></div>
+        </div>
+
+        <div class="task-list" id="dailyTaskList"></div>
+
+        <div class="completion-celebration-banner" id="celebrationBanner">
+          <div style="font-size:28px; margin-bottom:6px;">👑🌟✨</div>
+          <strong style="color:#ffd98e; font-size:15px;">MashaAllah, Maida!</strong>
+          <p style="font-size:13px; color:#fff7fb; margin-top:4px; line-height:1.5;">
+            Aap ne aaj ke saare 5 khaas paigham mukammal kar liye hain. Aap ki muskurahat hamesha yunhi salamat rahe!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Respectful Footer Signature -->
+    <footer class="luxury-footer">
+      <p>Made with respect &amp; warm wishes for Maida • Created by Abdullah</p>
+      <small>Har din aap ki muskurahat ke naam ✨</small>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ========================================================================
+         1. HIGH-RES 512x512 KEEPSAKE HEART JEWELRY BOX ICON & PWA MANIFEST
+         ======================================================================== */
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawMiniFlower(ctx, cx, cy, r, color) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = color;
+        for (let i = 0; i < 5; i++) {
+          ctx.rotate((Math.PI * 2) / 5);
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 0.55, r * 0.35, r * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#ffd98e";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function generateKeepsakeAppIcon() {
+        const size = 512;
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, "#2b1236");
+        bgGrad.addColorStop(0.5, "#6b2852");
+        bgGrad.addColorStop(1, "#d98695");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        const halo = ctx.createRadialGradient(256, 250, 20, 256, 250, 230);
+        halo.addColorStop(0, "rgba(255, 224, 158, 0.65)");
+        halo.addColorStop(0.55, "rgba(255, 126, 179, 0.25)");
+        halo.addColorStop(1, "rgba(255, 126, 179, 0)");
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, size, size);
+
+        const stars = [
+          [92, 108, 12], [418, 96, 14], [78, 310, 9],
+          [432, 330, 11], [150, 74, 8], [368, 70, 9], [256, 56, 13]
+        ];
+        ctx.fillStyle = "#ffe59e";
+        stars.forEach(([sx, sy, sr]) => {
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(sr * 0.22, sr * 0.22, sr, 0);
+            ctx.quadraticCurveTo(sr * 0.22, -sr * 0.22, 0, 0);
+          }
+          ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.save();
+        const boxGrad = ctx.createLinearGradient(126, 260, 386, 410);
+        boxGrad.addColorStop(0, "#f7b2c4");
+        boxGrad.addColorStop(0.5, "#e5899b");
+        boxGrad.addColorStop(1, "#b85c74");
+        ctx.fillStyle = boxGrad;
+        ctx.strokeStyle = "#ffe3a3";
+        ctx.lineWidth = 6;
+        roundRect(ctx, 128, 268, 256, 132, 28);
+        ctx.fill();
+        ctx.stroke();
+
+        const lidGrad = ctx.createLinearGradient(128, 155, 384, 268);
+        lidGrad.addColorStop(0, "#ffd1dc");
+        lidGrad.addColorStop(1, "#d97b93");
+        ctx.fillStyle = lidGrad;
+        roundRect(ctx, 136, 172, 240, 102, 26);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#481838";
+        roundRect(ctx, 154, 192, 204, 72, 18);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffe29a";
+        ctx.beginPath();
+        ctx.arc(256, 272, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(256, 212);
+        const heartGrad = ctx.createLinearGradient(-55, -55, 55, 55);
+        heartGrad.addColorStop(0, "#fff0f7");
+        heartGrad.addColorStop(0.35, "#ff7eb3");
+        heartGrad.addColorStop(1, "#c9184a");
+        ctx.fillStyle = heartGrad;
+        ctx.shadowColor = "rgba(255, 190, 220, 0.9)";
+        ctx.shadowBlur = 24;
+        ctx.beginPath();
+        ctx.moveTo(0, 44);
+        ctx.bezierCurveTo(-68, -4, -64, -56, 0, -24);
+        ctx.bezierCurveTo(64, -56, 68, -4, 0, 44);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        ctx.beginPath();
+        ctx.ellipse(-20, -22, 12, 6, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        drawMiniFlower(ctx, 134, 392, 18, "#ffd1e3");
+        drawMiniFlower(ctx, 378, 392, 18, "#ffe29a");
+        drawMiniFlower(ctx, 152, 406, 14, "#ff9ec4");
+        drawMiniFlower(ctx, 360, 406, 14, "#ff9ec4");
+
+        const dataUrl = c.toDataURL("image/png");
+        document.getElementById("dynamicFavicon").href = dataUrl;
+        document.getElementById("dynamicAppleIcon").href = dataUrl;
+
+        const manifestObj = {
+          name: "Maida's Mood Box",
+          short_name: "Maida's Mood Box",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#1d0f1e",
+          theme_color: "#2d172c",
+          icons: [{ src: dataUrl, sizes: "512x512", type: "image/png" }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        document.getElementById("dynamicManifest").href = URL.createObjectURL(manifestBlob);
+      }
+
+      /* ========================================================================
+         2. TIME-OF-DAY ROMANTIC PALETTE & GREETING ENGINE
+         ======================================================================== */
+      function applyTimeOfDayTheme() {
+        const hour = new Date().getHours();
+        const root = document.documentElement.style;
+        const badge = document.getElementById("dynamicTimeBadge");
+        const title = document.getElementById("dynamicGreetingTitle");
+        const sub = document.getElementById("timeOfDaySubtitle");
+
+        if (hour >= 5 && hour < 12) {
+          root.setProperty("--bg-grad-1", "#2b1326");
+          root.setProperty("--bg-grad-2", "#52223d");
+          root.setProperty("--bg-grad-3", "#7d3852");
+          badge.textContent = "🌅 Subah Bakhair, Maida";
+          title.textContent = "Subah Bakhair, Maida";
+          sub.textContent = "Subah Ki Pehli Kiran Aap Ke Naam";
+        } else if (hour >= 12 && hour < 17) {
+          root.setProperty("--bg-grad-1", "#281124");
+          root.setProperty("--bg-grad-2", "#471c38");
+          root.setProperty("--bg-grad-3", "#6b2949");
+          badge.textContent = "☀️ Khushgawar Dopahar";
+          title.textContent = "Assalam-o-Alaikum, Maida";
+          sub.textContent = "Har Lamha Aap Ki Muskurahat Ke Saath";
+        } else if (hour >= 17 && hour < 21) {
+          root.setProperty("--bg-grad-1", "#1f0f29");
+          root.setProperty("--bg-grad-2", "#3b1947");
+          root.setProperty("--bg-grad-3", "#5c2459");
+          badge.textContent = "🌆 Pur-Sukoon Shaam";
+          title.textContent = "Shaam Bakhair, Maida";
+          sub.textContent = "Dhalti Shaam Aur Khushgawar Lamhat";
+        } else {
+          root.setProperty("--bg-grad-1", "#12091c");
+          root.setProperty("--bg-grad-2", "#241136");
+          root.setProperty("--bg-grad-3", "#3b1847");
+          badge.textContent = "🌙 Sitaron Bhari Raat";
+          title.textContent = "Shab Bakhair, Maida";
+          sub.textContent = "Pur-Sukoon Raat Aur Achi Duayein";
+        }
+      }
+
+      const LOVE_AFFIRMATIONS = [
+        "Maida, aap ki muskurahat har mahol ko roshan aur khushgawar bana deti hai.",
+        "Maida, aap ki nek-seerat aur khoobsurat ikhlaq aap ko sab se mumtaz banata hai.",
+        "Aap ki har khushi aur har sukoon ke liye dheron nek duayein hain, Maida.",
+        "Jab aap muskurati hain to lagta hai jaise har taraf khushiyan bikhar gayi hon.",
+        "Maida, aap ki izzat aur ehtiram har guzarte din ke saath barhta ja raha hai.",
+        "Aap ki zindagi ka har din khushiyon aur kamyabiyon se bhara rahe, Maida."
+      ];
+      let affirmationIdx = 0;
+
+      /* ========================================================================
+         3. WEB AUDIO API: PER-MOOD CONSTANT SOUNDSCAPE + TOUCH CHIMES
+         ======================================================================== */
+      let audioCtx = null;
+      let isSoundOn = false;
+      let soundLoopTimer = null;
+      let currentSoundMoodId = "home";
+
+      const MOOD_SOUNDSCAPES = {
+        home: {
+          name: "Rose-Gold Harp Lullaby",
+          tempo: 680,
+          wave: "sine",
+          notes: [523.25, 659.25, 783.99, 987.77, 783.99, 659.25]
+        },
+        happy: {
+          name: "Happy Sparkle Music Box",
+          tempo: 360,
+          wave: "triangle",
+          notes: [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 880.0, 1046.5]
+        },
+        sad: {
+          name: "Dil Ko Sukoon Lullaby",
+          tempo: 920,
+          wave: "sine",
+          notes: [392.0, 493.88, 587.33, 493.88, 440.0, 523.25, 392.0]
+        },
+        bored: {
+          name: "Meethi Shararat Chimes",
+          tempo: 420,
+          wave: "triangle",
+          notes: [587.33, 739.99, 880.0, 739.99, 987.77, 880.0]
+        },
+        alone: {
+          name: "Sitaron Ki Saath Dhun",
+          tempo: 880,
+          wave: "sine",
+          notes: [329.63, 493.88, 659.25, 739.99, 659.25, 493.88]
+        },
+        stressed: {
+          name: "Gehri Saans Rahat",
+          tempo: 1150,
+          wave: "sine",
+          notes: [261.63, 329.63, 392.0, 493.88, 392.0, 329.63]
+        },
+        tired: {
+          name: "Meethi Neend Ambient",
+          tempo: 1200,
+          wave: "sine",
+          notes: [293.66, 369.99, 440.0, 369.99, 329.63, 293.66]
+        },
+        angry: {
+          name: "Thandak & Sukoon Grounding",
+          tempo: 950,
+          wave: "sine",
+          notes: [220.0, 329.63, 392.0, 440.0, 392.0, 329.63]
+        },
+        unmotivated: {
+          name: "Umeed Ki Roshni Melody",
+          tempo: 540,
+          wave: "triangle",
+          notes: [440.0, 554.37, 659.25, 880.0, 659.25, 554.37]
+        },
+        nostalgic: {
+          name: "Purani Yaadon Ki Sarangi",
+          tempo: 820,
+          wave: "sine",
+          notes: [349.23, 440.0, 523.25, 659.25, 523.25, 440.0]
+        },
+        laugh: {
+          name: "Muskurahat Ki Jhankaar",
+          tempo: 330,
+          wave: "triangle",
+          notes: [659.25, 783.99, 1046.5, 1174.66, 1046.5, 783.99]
+        }
+      };
+
+      function ensureAudioContext() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return false;
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function playGentleNote(freq, wave = "sine", duration = 1.1, gainPeak = 0.045) {
+        if (!isSoundOn) return;
+        try {
+          if (!ensureAudioContext() || !audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        } catch (e) {}
+      }
+
+      function playTouchSparkleChime() {
+        if (!isSoundOn) return;
+        const sparkleNotes = [880, 1046.5, 1174.66, 1318.5, 1567.98];
+        const freq = sparkleNotes[Math.floor(Math.random() * sparkleNotes.length)];
+        playGentleNote(freq, "sine", 0.45, 0.025);
+      }
+
+      function startMoodSoundscape(moodId) {
+        currentSoundMoodId = moodId || "home";
+        if (soundLoopTimer) {
+          clearInterval(soundLoopTimer);
+          soundLoopTimer = null;
+        }
+        if (!isSoundOn) return;
+
+        const profile = MOOD_SOUNDSCAPES[currentSoundMoodId] || MOOD_SOUNDSCAPES.home;
+        let step = 0;
+        playGentleNote(profile.notes[0], profile.wave, 1.3, 0.04);
+        soundLoopTimer = setInterval(() => {
+          if (!isSoundOn) return;
+          step = (step + 1) % profile.notes.length;
+          playGentleNote(profile.notes[step], profile.wave, 1.35, 0.04);
+        }, profile.tempo);
+      }
+
+      function toggleSound() {
+        isSoundOn = !isSoundOn;
+        const btn = document.getElementById("soundToggleBtn");
+        const label = document.getElementById("soundToggleLabel");
+        if (isSoundOn) {
+          ensureAudioContext();
+          btn.classList.add("active");
+          label.textContent = "🎵 Mood Dhun: On";
+          startMoodSoundscape(currentSoundMoodId);
+        } else {
+          btn.classList.remove("active");
+          label.textContent = "🎵 Mood Dhun: Off";
+          if (soundLoopTimer) clearInterval(soundLoopTimer);
+        }
+      }
+
+      /* ========================================================================
+         4. AMBIENT HEARTS CANVAS & INTERACTIVE TOUCH/CLICK SPARKLE BURST
+         ======================================================================== */
+      const ambientCanvas = document.getElementById("ambientMagicCanvas");
+      const ambientCtx = ambientCanvas.getContext("2d");
+      const sparkleCanvas = document.getElementById("touchSparkleCanvas");
+      const sparkleCtx = sparkleCanvas.getContext("2d");
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+
+      function resizeGlobalCanvases() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        [ambientCanvas, sparkleCanvas].forEach((cv) => {
+          cv.width = W * dpr;
+          cv.height = H * dpr;
+          cv.style.width = W + "px";
+          cv.style.height = H + "px";
+          cv.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+      }
+      window.addEventListener("resize", resizeGlobalCanvases);
+      resizeGlobalCanvases();
+
+      const ambientParticles = Array.from({ length: 34 }, (_, i) => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        size: 5 + Math.random() * 11,
+        vy: -0.25 - Math.random() * 0.45,
+        vx: (Math.random() - 0.5) * 0.35,
+        alpha: 0.14 + Math.random() * 0.28,
+        phase: Math.random() * Math.PI * 2,
+        isHeart: i % 2 === 0
+      }));
+
+      const touchParticles = [];
+
+      function spawnTouchBurst(x, y, count = 12) {
+        const colors = ["#ff7eb3", "#ffd98e", "#ffb3d1", "#ffffff", "#d8b4fe"];
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const speed = 1.4 + Math.random() * 3.4;
+          touchParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.8,
+            size: 5 + Math.random() * 7,
+            life: 1,
+            decay: 0.018 + Math.random() * 0.015,
+            color: colors[i % colors.length],
+            type: i % 3 === 0 ? "heart" : i % 3 === 1 ? "star" : "petal",
+            rot: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function drawHeartShape(ctx, x, y, size, color, alpha = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, size * 0.4);
+        ctx.bezierCurveTo(-size * 0.7, -size * 0.2, -size * 0.65, -size * 0.8, 0, -size * 0.35);
+        ctx.bezierCurveTo(size * 0.65, -size * 0.8, size * 0.7, -size * 0.2, 0, size * 0.4);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      let lastDragSpawn = 0;
+      window.addEventListener("pointerdown", (e) => {
+        spawnTouchBurst(e.clientX, e.clientY, 14);
+        playTouchSparkleChime();
+      }, { passive: true });
+
+      window.addEventListener("pointermove", (e) => {
+        if (e.buttons > 0 || e.pointerType === "touch") {
+          const now = performance.now();
+          if (now - lastDragSpawn > 45) {
+            lastDragSpawn = now;
+            spawnTouchBurst(e.clientX, e.clientY, 6);
+          }
+        }
+      }, { passive: true });
+
+      function animateGlobalMagic() {
+        try {
+          if (!document.hidden) {
+            ambientCtx.clearRect(0, 0, W, H);
+            ambientParticles.forEach((p) => {
+              p.y += p.vy;
+              p.x += p.vx + Math.sin(p.phase) * 0.22;
+              p.phase += 0.02;
+              if (p.y < -20) {
+                p.y = H + 20;
+                p.x = Math.random() * W;
+              }
+              if (p.isHeart) {
+                drawHeartShape(ambientCtx, p.x, p.y, p.size, "#ffb3d1", p.alpha);
+              } else {
+                ambientCtx.save();
+                ambientCtx.globalAlpha = p.alpha * (0.6 + 0.4 * Math.sin(p.phase * 2));
+                ambientCtx.fillStyle = "#ffd98e";
+                ambientCtx.beginPath();
+                ambientCtx.arc(p.x, p.y, p.size * 0.28, 0, Math.PI * 2);
+                ambientCtx.fill();
+                ambientCtx.restore();
+              }
+            });
+
+            sparkleCtx.clearRect(0, 0, W, H);
+            for (let i = touchParticles.length - 1; i >= 0; i--) {
+              const tp = touchParticles[i];
+              tp.x += tp.vx;
+              tp.y += tp.vy;
+              tp.vy += 0.045;
+              tp.vx *= 0.97;
+              tp.life -= tp.decay;
+              tp.rot += 0.06;
+
+              if (tp.life <= 0) {
+                touchParticles.splice(i, 1);
+                continue;
+              }
+
+              if (tp.type === "heart") {
+                drawHeartShape(sparkleCtx, tp.x, tp.y, tp.size, tp.color, tp.life);
+              } else {
+                sparkleCtx.save();
+                sparkleCtx.translate(tp.x, tp.y);
+                sparkleCtx.rotate(tp.rot);
+                sparkleCtx.globalAlpha = tp.life;
+                sparkleCtx.fillStyle = tp.color;
+                sparkleCtx.beginPath();
+                sparkleCtx.ellipse(0, 0, tp.size * 0.45, tp.size * 0.22, 0, 0, Math.PI * 2);
+                sparkleCtx.fill();
+                sparkleCtx.restore();
+              }
+            }
+          }
+        } catch (err) {}
+        requestAnimationFrame(animateGlobalMagic);
+      }
+
+      /* ========================================================================
+         5. 10 MOOD DEFINITIONS & 2,000-DAY NON-REPEATING CONTENT ENGINE
+         ======================================================================== */
+      const STORAGE_KEY = "mmb_mood_progress_v1";
+
+      const MOODS = [
+        {
+          id: "happy",
+          title: "Feeling Happy",
+          emoji: "💖",
+          intro: "MashaAllah, Maida! Aap ko khush aur muskurata dekh kar boht khushi hoti hai. Aaj aap ki is khushgawar muskurahat ka jashn manate hain!",
+          sanctuaryTitle: "🎆 Jashn-e-Muskurahat Fireworks",
+          sanctuaryHint: "Screen par tap kar ke roshni ke patakhe aur fanoos urayein"
+        },
+        {
+          id: "sad",
+          title: "Feeling Sad",
+          emoji: "🥺",
+          intro: "Maida, udaasi kabhi hamesha nahi rehti. Aap ki muskurahat boht qeemti hai, aur har mushkil waqt ke baad Allah zaroor aasani aur khushi ata farmata hai.",
+          sanctuaryTitle: "🌧️ Baarish Ki Khidki Saaf Karain",
+          sanctuaryHint: "Ungli pher kar dhundh hatayein aur khilta baagh dekhiye"
+        },
+        {
+          id: "bored",
+          title: "Feeling Bored",
+          emoji: "🦋",
+          intro: "Kya Maida bor ho rahi hain? Chaliye abhi aap ki boriyat ko dilchasp mini-games aur khushgawar baaton se door bhagate hain!",
+          sanctuaryTitle: "🎮 Maida's Mini-Game Arcade",
+          sanctuaryHint: "4 dilchasp khelon mein se apna pasandeeda chuniye"
+        },
+        {
+          id: "alone",
+          title: "Feeling Alone",
+          emoji: "🌌",
+          intro: "Maida, aap kabhi bhi akeli nahi hain. Nek duayein, ehtiram aur achi khwahishat har qadam par aap ke saath hain.",
+          sanctuaryTitle: "✨ Sitaron Ko Jor Kar Dil Banayein",
+          sanctuaryHint: "Chamakte sitaron par tap kar ke unhein aapas mein joriye"
+        },
+        {
+          id: "stressed",
+          title: "Feeling Stressed",
+          emoji: "🪷",
+          intro: "Maida, apne aap par itna bojh mat daliye. Sab kuch Allah ke karam se behtar ho jayega. Abhi bas sukoon se gehri saans lijiye.",
+          sanctuaryTitle: "🫧 Sukoon Breathing Orb",
+          sanctuaryHint: "Gole ke saath saans andar lijiye aur bahar choriye"
+        },
+        {
+          id: "tired",
+          title: "Feeling Tired",
+          emoji: "🌙",
+          intro: "Maida aaj boht thak gayi hain. Aap ki har mehnat qabil-e-qadar hai, ab thodi der apne aap ko naram takiye aur pur-sukoon aaraam ke hawaale kar dijiye.",
+          sanctuaryTitle: "🌠 Khwabon Ke Sitare Pakrain",
+          sanctuaryHint: "Girte hue sunehre sitaron par halka sa tap karain"
+        },
+        {
+          id: "angry",
+          title: "Feeling Angry",
+          emoji: "🌸",
+          intro: "Maida ko ghussa aaya hai? Aap ke dil ka sukoon sab se zaroori hai. Chaliye saari uljhan ko hawa mein urate hain aur thande dimagh se muskurate hain.",
+          sanctuaryTitle: "🫧 Stress Bubbles & Sky Lanterns",
+          sanctuaryHint: "Bubbles phoriye aur ghusse ko aasman mein chhor dijiye"
+        },
+        {
+          id: "unmotivated",
+          title: "Unmotivated",
+          emoji: "👑",
+          intro: "Maida, aap mein woh himmat aur salahiyat hai jo har mushkil ko aasaan bana sakti hai. Aap ki har kamyabi ke liye dheron nek tamannayein hain.",
+          sanctuaryTitle: "🏮 Himmat Ka Fanoos Roshan Karain",
+          sanctuaryHint: "Fanoos par tap kar ke uski roshni aur hausla barhayein"
+        },
+        {
+          id: "nostalgic",
+          title: "Nostalgic",
+          emoji: "💌",
+          intro: "Kuch yaadein dil ke khazane mein hamesha mehfooz rehti hain, Maida. Har guzra hua khoobsurat lamha aane wale behtareen kal ki umeed dilata hai.",
+          sanctuaryTitle: "📜 Sunehri Yaadon Ke Lifafe",
+          sanctuaryHint: "Chamakte lifafon par tap kar ke khushgawar yaad kholiye"
+        },
+        {
+          id: "laugh",
+          title: "Need a Laugh",
+          emoji: "🥰",
+          intro: "Abhi aap ke chehre par woh khubsurat si khilkhilahat laani hai jo har mahol ko khushnuma bana deti hai! Tayyar ho jayein Maida, muskurane ke liye!",
+          sanctuaryTitle: "😊 Muskurahat Spark Bubbles",
+          sanctuaryHint: "Har bubble par tap kar ke ek khushgawar baat dekhiye"
+        }
+      ];
+
+      function getTodayDateKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function loadProgressState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return {};
+      }
+
+      function saveProgressState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function getOrAdvanceMoodDayState(moodId, advanceIfNewDay = true) {
+        const state = loadProgressState();
+        const today = getTodayDateKey();
+
+        if (!state[moodId]) {
+          state[moodId] = {
+            dayIndex: 1,
+            lastVisitDate: today,
+            completedItems: [false, false, false, false, false]
+          };
+          saveProgressState(state);
+          return state[moodId];
+        }
+
+        const entry = state[moodId];
+        if (advanceIfNewDay && entry.lastVisitDate !== today) {
+          entry.dayIndex = entry.dayIndex >= 2000 ? 1 : entry.dayIndex + 1;
+          entry.lastVisitDate = today;
+          entry.completedItems = [false, false, false, false, false];
+          saveProgressState(state);
+        }
+        return entry;
+      }
+
+      const POETIC_OPENERS = [
+        "Maida,",
+        "Aaj ke is khoobsurat lamhe mein, Maida,",
+        "Maida, aap ke liye,",
+        "Aap ki muskurahat ke naam, Maida,",
+        "Maida, khulus ke saath,",
+        "Ehtiram aur nek duayon ke saath, Maida,",
+        "Aaj aap ke liye ek khaas paigham hai, Maida:",
+        "Har dua mein shamil, Maida,",
+        "Aap ke sukoon ki khatir, Maida,",
+        "Maida, chand se bhi zyada roshan,",
+        "Har pal aap ki khairiyat ki dua ke saath, Maida,",
+        "Maida,",
+        "Aap ki khushiyon ke naam, Maida,",
+        "Maida, sab se zyada qabil-e-izzat,",
+        "Aaj phir aap ke liye yeh khaas baat likhi gayi hai, Maida:",
+        "Maida, zara is baat par ghaur karain:"
+      ];
+
+      const MOOD_POETIC_CORES = {
+        happy: [
+          "apni is khushgawar muskurahat ko aaine mein dekhiye aur mehsoos karain ke aap kitni pur-waqar lagti hain",
+          "aaj ek glass thanda paani ya fresh fruit juice sukoon se pi kar apni khushi ka shukr ada karain",
+          "ek lamha ruk kar muskurayein, kyunke aap ki khushi har kisi ke liye khushgawar ehsaas hai",
+          "aaj apni koi ek khubsurat si yaad dekhiye jo aap ke chehre par aur chamak le aaye",
+          "kisi choti si baat par khul kar hansiye, kyunke aap ki hansi sab se khushnuma dhun hai",
+          "apne aap ko ek chota sa tohfa ya dark chocolate ki meethi si treat dijiye, Maida—aap har khushi ki haqdar hain",
+          "aasmaan ki taraf dekhiye aur mehsoos karain ke har sitara aap ki khushi mein chamak raha hai",
+          "aaj apne pasandeeda rang ya khushboo ko mehsoos kar ke is khubsurat din ko yaadgar banayein",
+          "dil se ek choti si dua apne aur apne roshan mustaqbil ke liye mangiye, Maida",
+          "apni is khushi ko hamesha mehfooz rakhiye, kyunke aap ka khush rehna sab se ahem hai",
+          "aaj thodi der apni pasandeeda dhun suniye aur khush-gawar andaaz mein muskurate rahiye"
+        ],
+        sad: [
+          "apni aankhon ko narmi se ponch kar ek gehri saans lijiye—aap ki muskurahat boht qeemti hai",
+          "yaad rakhiye ke aap ki hansi kitni anmol hai aur har mushkil waqt jald guzar jata hai",
+          "apne kandhon ko dheela chhor kar mehsoos karain ke nek duayein har mushkil ghari mein aap ke saath hain",
+          "ek glass fresh fruit juice ya thanda paani pi lijiye, Maida—apna khayal rakhna sab se zaroori hai",
+          "jo baat dil ko udaas kar rahi hai usay Allah ke supurd kar dijiye, woh har gham ko khushi mein badal dega",
+          "yaad rakhiye ke baarish ke baad hi sab se khubsurat dhoop nikalti hai, aur aap ki muskurahat zaroor lautegi",
+          "apne aap ko thoda sa waqt aur tasalli dijiye, aap har mushkil se ba-asaani nikal sakti hain",
+          "thodi der khuli hawa mein kharray ho kar thandi saans lijiye, dil ka bojh halka ho jayega",
+          "aap ki izzat aur aap ka sukoon har cheez se barh kar hai, isliye please udaas mat hon",
+          "apni aankhein band kar ke kisi khushgawar lamhe ko yaad karain jo aap ke honton par hansi le aaye",
+          "har andheri raat ke baad roshan subah aati hai, Maida—aap kabhi akeli nahi hain"
+        ],
+        bored: [
+          "oopar diye gaye mini-games mein se ek khel kar apna mood fresh karain, Maida",
+          "apne kamre ki kisi ek cheez ko naye andaaz mein saja kar apne ird-gird taza rang bharain",
+          "ek glass thanda paani pi kar 10 qadam chaliye aur muskurate hue apni pasandeeda dhun gungunayein",
+          "kisi purani khushgawar yaad ke baare mein sochiye jo aap ko achanak muskurane par majboor kar de",
+          "apni pasandeeda milk chocolate ya dry fruits khaiye taake aap ka mood ek dum khil uthe",
+          "screen par ungli pher kar chamakte sitare aur sparkles banayein aur dekhiye aap ke ishaare par kaise roshni hoti hai",
+          "apne aap se ek khushgawar wada karain ke aaj aap bilkul bhi boriyat ko paas nahi aane dengi",
+          "thodi der khidki se bahar dekhiye aur badlon ya parindon ki azadi ko mehsoos karain",
+          "apni kisi pasandeeda kahani ya shayari ke do misray dil mein dohra kar muskurayein",
+          "aaj apne liye 5 minute ka ek chota sa stretching break lijiye, Maida",
+          "muskuraiye kyunke aap ka yeh mood box hamesha aap ka din khushgawar banane ke liye tayyar hai"
+        ],
+        alone: [
+          "apne dil mein itminan rakhiye ke nek duayein aur achi khwahishat har pal aap ke saath hain",
+          "oopar sitaron ko aapas mein joriye—har sitara aap ko yaad dilata hai ke aap kitni khaas aur qabil-e-qadar hain",
+          "tanhaai sirf ek waqti ehsaas hai, haqeeqat yeh hai ke aap ke liye har taraf ehtiram aur duayein maujood hain",
+          "ek glass fresh juice ya thanda paani le kar sukoon se baithiye aur apne aap ko taza dam karain",
+          "apne aap se achi aur himmat afza baatein karain, kyunke aap jaisi khoobsurat shakhsiyat khud ek nemat hai",
+          "Allah se apne dil ki har baat kahiye, aur yaqeen rakhiye ke woh har pal aap ke saath hai",
+          "kisi achi kitab ke chand safhay parhiye ya sukoon bhari dhun sun kar dil ko itminan dijiye",
+          "apne aap par bharosa rakhiye—aap ki izzat aur qadar hamesha barqarar rahegi",
+          "aaj apne aap ko ek khushgawar note likhiye ke aap kitni mazboot aur qabil-e-fakhr hain",
+          "chaand aur sitaron ki taraf dekhiye, har manzar aap ko sukoon aur khushi ka paigham deta hai",
+          "kabhi khud ko akela mat samajhiye, Maida—aap boht qabil-e-ehtiram aur ahem hain"
+        ],
+        stressed: [
+          "oopar wale breathing orb ke saath 4 second saans andar lijiye aur 6 second aahista bahar choriye",
+          "apne kandhon aur gardan ko narmi se relax karain—duniya ki koi pareshani aap ki sehat se barh kar nahi",
+          "ek glass thanda paani aahista aahista ghoont ghoont kar ke pi lijiye, Maida",
+          "apne phone aur kaam ki fikr ko 5 minute ke liye side par rakh kar aankhein band kar lijiye",
+          "jo cheezein aap ke ikhtiyar mein nahi unhein Allah par chhor dijiye, sab behtar ho jayega",
+          "apni hatheliyon ko aapas mein mal kar apni aankhon par rakhiye aur garmahat ka sukoon mehsoos karain",
+          "khud ko yaad dilayein ke aap pehle bhi har mushkil se nikli hain aur is baar bhi kamyab hongi",
+          "apne chehre ke tamam azaa ko dheela chhor kar ek halka sa tabassum honton par layein",
+          "thodi der khuli hawa mein gehri saansein lijiye taake zehan ki saari thakan utar jaye",
+          "apni sehat aur sukoon ka poora khayal rakhiye, Maida—aap ka itminan sab se pehle hai",
+          "har uljhan sulajh jayegi, bas abhi is lamhe mein sukoon se saans lijiye"
+        ],
+        tired: [
+          "apne takiye ko theek kar ke thodi der aankhein band kar lijiye aur pur-sukoon neend ka istaqbal karain",
+          "ek glass thanda paani ya fresh fruit juice pi kar apne jism ko taza dam karain, Maida",
+          "aaj aap ne boht mehnat ki hai, ab kisi bhi kaam ki fikr chhor kar sirf aaraam par tawajjah dijiye",
+          "apne pairon aur haathon ko dheela chhor kar bistar par sukoon se let jayein",
+          "mobile ki roshni kam kar ke is pur-sukoon dhun ko sunte hue aankhein moond lijiye",
+          "aap ki thakan utarne ke liye dheron nek duayein aur sukoon aap ke naam hai",
+          "kal ek nayi subah aur nayi tawanai ke saath uthengi, abhi bas pur-sukoon neend ke maze lijiye",
+          "apne chehre par thande pani ke halke chheentay maar kar taza mehsoos karain",
+          "thodi der khamoshi mein let kar apne aap ko mukammal aaraam dijiye",
+          "Maida, aap ki sehat aur aaraam sab se zaroori hai, isliye be-fikr ho kar so jayein",
+          "khwabon ki pur-sukoon duniya mein aap ka istaqbal hai, Maida—shab bakhair aur aaraam"
+        ],
+        angry: [
+          "oopar diye gaye bubbles ko phor kar apna saara ghussa aur ghubar unhi ke saath hawa mein ura dijiye",
+          "ek glass thanda paani baith kar pi lijiye—yeh aap ke dil aur dimagh ko fori thandak dega",
+          "10 se 1 tak ulta ginti ginte hue gehri saansein lijiye, aap ka ghussa abhi door ho jayega",
+          "aap jab muskurati hain to boht pur-waqar lagti hain, isliye chehre se ghusse ki shikan hata dijiye",
+          "kisi ki bhi baat ko apne dil ka sukoon kharab karne ki ijazat mat dijiye, Maida",
+          "thodi der jagah badal lijiye ya khidki ke paas kharray ho kar taza hawa mehsoos karain",
+          "apne haathon ki mutthiyan khol kar ungliyon ko narmi se hilayein aur saari tension chhor dijiye",
+          "yaad rakhiye ke aap ka mizaj boht naram aur shandar hai, us mein sirf sukoon aur khushi achi lagti hai",
+          "ek roshan fanoos aasman mein chhor kar apne dil ko bilkul halka phulka kar lijiye",
+          "aap ke har jazbaat ki qadar hai, Maida—ab thoda sa muskura bhi dijiye",
+          "aap ki muskurahat ke aage har ghussa haar jata hai, Maida"
+        ],
+        unmotivated: [
+          "apne guzre hue kal ko dekhiye ke aap ne kitni mushkilon ko himmat se paar kiya hai, Maida",
+          "aaj sirf ek chota sa qadam uthayein—bari kamyabiyan hamesha chote qadmon se shuru hoti hain",
+          "oopar fanoos par tap kar ke uski roshni barhayein, bilkul isi tarah aap ka noor bhi barhta rahega",
+          "aap ki qabiliyat aur aap ki mehnat har kisi ke liye qabil-e-tareef hai, Maida",
+          "apne aap ko 5 minute dijiye, thode dry fruits ya fresh juice lein aur phir naye josh se shuruat karain",
+          "aap kisi se kam nahi hain, balke aap ki khoobiyan aur aap ka ikhlaq aap ko sab se mumtaz banata hai",
+          "apne maqsad ko yaad karain aur muskurate hue kahein ke Allah ki madad se main yeh kar sakti hoon",
+          "thodi si thakan ya susti ko apni manzil ke raste ki rukawat mat banne dijiye, Maida",
+          "aap ki har choti koshish qabil-e-tahseen aur fakhr ka bais hai",
+          "uthiye, apna chehra saaf karain aur ek nayi umeed ke saath apne din ko roshan banayein",
+          "aap ke sar par hamesha izzat aur kamyabi ka taaj sajega, Maida"
+        ],
+        nostalgic: [
+          "oopar sunehri lifafon ko khol kar un khushgawar yaadon ki khushboo mehsoos karain jo dil mein basi hain",
+          "kisi purani khubsurat tasveer ya baat ko yaad kar ke honton par ek halka sa tabassum layein",
+          "har guzra hua haseen lamha is baat ka saboot hai ke aane wala waqt aur bhi behtareen hoga",
+          "apni aankhein band kar ke us lamhe ko mehsoos karain jab aap dil se khul kar muskurayi thin",
+          "yaadon ke is guldan mein har phool khulus aur achi yaadon se mehakta hai, Maida",
+          "ek glass fresh fruit juice ya dark chocolate ke saath purani khushgawar baaton ko yaad kar ke sukoon lijiye",
+          "jo lamhe dil ko ache lagte hain woh kabhi purane nahi hote, hamesha saath rehte hain",
+          "aaj apne dil ke khazane mein ek aur khubsurat yaad ka izafa muskurate hue karain",
+          "aap ki zindagi ki har kahani aur har yaad ek khubsurat dastan hai, Maida",
+          "beete hue ache dinon ka shukr ada karain aur aane wale kal ka khush-dili se istaqbal karain",
+          "aap ki achi yaadein aur muskurahat zindagi ki sab se khoobsurat poonji hai"
+        ],
+        laugh: [
+          "sochiye agar abhi ek choti si billi aap ke paas aa kar 'meow' kare to aap kitna khubsurat hansengi",
+          "oopar diye gaye bubbles phoriye aur dekhiye aap ke chehre par kaise khushgawar hansi aati hai",
+          "ek baar aaine mein dekh kar sab se funny sa muh banayein aur khud hi hans parain",
+          "aap ki khilkhilahat itni khubsurat hai ke har mahol khushnuma ho jata hai",
+          "aaj kisi bhi choti si mazahiya baat par dil khol kar hansiye, Maida",
+          "kya aap ko pata hai ke jab aap hansti hain to poora din roshan lagne lagta hai?",
+          "ek gehri saans le kar 'Hahaha' bol kar dekhiye—foran dil halka aur khush ho jayega",
+          "aap ki muskurahat har kisi ke liye khushi ka paigham hai, Maida",
+          "aaj apne kisi mazahiya waqia ya chutkule ko yaad kar ke phir se hans lijiye",
+          "hansi sab se behtareen dawa hai, aur aap ki hansi sab se khushgawar hai",
+          "bas yunhi hamesha khilkhilati aur muskurati rahiye, Maida"
+        ]
+      };
+
+      const POETIC_CLOSINGS = [
+        "Hamesha khush rahiye, Maida. 💖",
+        "Aap ki izzat aur khushi har dua mein shamil hai. ✨",
+        "Dheron nek duayein aur ehtiram aap ke naam. 🌸",
+        "Aap hamesha kamyab aur khushhal rahein, Maida. 👑",
+        "Allah aap ko hamesha apne hifz-o-aman mein rakhe. 🤲",
+        "Aap ki muskurahat hamesha yunhi chamakti rahe. 🌟",
+        "Har pal aap ki khairiyat aur sukoon ki dua ke saath. 💝",
+        "Aap jaisi nek aur khoobsurat shakhsiyat ko salaam. 🦋",
+        "Sukoon aur khushiyan hamesha aap ke qadam choomein. 🌷"
+      ];
+
+      const ITEM_BADGES = [
+        "✨ Khaas Task",
+        "💌 Khushgawar Paigham",
+        "🌸 Nek Khayal",
+        "👑 Shahzadi Ke Liye",
+        "💖 Dil Ki Dua"
+      ];
+
+      function generateDailyItemsForMood(moodId, dayIndex) {
+        const cores = MOOD_POETIC_CORES[moodId] || MOOD_POETIC_CORES.happy;
+        let moodSeed = 0;
+        for (let i = 0; i < moodId.length; i++) moodSeed += moodId.charCodeAt(i) * (i + 3);
+
+        const items = [];
+        for (let slot = 0; slot < 5; slot++) {
+          const n = (dayIndex - 1) * 5 + slot + moodSeed;
+          const opener = POETIC_OPENERS[(n * 7 + slot * 3) % POETIC_OPENERS.length];
+          const core = cores[(n * 5 + slot * 2 + Math.floor(dayIndex / 11)) % cores.length];
+          const closing = POETIC_CLOSINGS[(n * 4 + slot * 5 + Math.floor(dayIndex / 17)) % POETIC_CLOSINGS.length];
+
+          items.push({
+            badge: ITEM_BADGES[slot % ITEM_BADGES.length],
+            text: `${opener} ${core}. ${closing}`
+          });
+        }
+        return items;
+      }
+
+      /* ========================================================================
+         6. PER-MOOD INTERACTIVE VISUAL SANCTUARIES & MINI-GAMES
+         ======================================================================== */
+      const interactiveCanvas = document.getElementById("moodInteractiveCanvas");
+      const iCtx = interactiveCanvas.getContext("2d");
+      const domOverlay = document.getElementById("domInteractiveOverlay");
+      const sanctuaryControls = document.getElementById("sanctuaryControls");
+
+      let activeSanctuaryRAF = null;
+      let sanctuaryState = {};
+
+      function resizeSanctuaryCanvas() {
+        const wrap = document.getElementById("canvasWrapper");
+        if (!wrap) return;
+        const rect = wrap.getBoundingClientRect();
+        const w = rect.width || 340;
+        const h = rect.height || 250;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        interactiveCanvas.width = w * dpr;
+        interactiveCanvas.height = h * dpr;
+        iCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sanctuaryState.w = w;
+        sanctuaryState.h = h;
+      }
+
+      function stopSanctuaryLoop() {
+        if (activeSanctuaryRAF) {
+          cancelAnimationFrame(activeSanctuaryRAF);
+          activeSanctuaryRAF = null;
+        }
+        interactiveCanvas.onpointerdown = null;
+        interactiveCanvas.onpointermove = null;
+        domOverlay.style.display = "none";
+        domOverlay.innerHTML = "";
+        interactiveCanvas.style.display = "block";
+        sanctuaryControls.innerHTML = "";
+      }
+
+      function initMoodSanctuary(moodId) {
+        stopSanctuaryLoop();
+        resizeSanctuaryCanvas();
+        const w = sanctuaryState.w;
+        const h = sanctuaryState.h;
+
+        if (moodId === "happy") {
+          sanctuaryState.sparks = [];
+          sanctuaryState.lanterns = Array.from({ length: 8 }, () => ({
+            x: Math.random() * w,
+            y: h + Math.random() * h,
+            vy: -0.6 - Math.random() * 0.7,
+            r: 10 + Math.random() * 6
+          }));
+
+          const launchFirework = (fx, fy) => {
+            const cols = ["#ff7eb3", "#ffd98e", "#ffb3d1", "#c084fc", "#ffffff"];
+            const col = cols[Math.floor(Math.random() * cols.length)];
+            for (let i = 0; i < 28; i++) {
+              const a = (Math.PI * 2 * i) / 28;
+              const sp = 1.5 + Math.random() * 3.2;
+              sanctuaryState.sparks.push({
+                x: fx, y: fy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                life: 1, col
+              });
+            }
+            playTouchSparkleChime();
+          };
+          launchFirework(w * 0.5, h * 0.4);
+
+          sanctuaryControls.innerHTML = `<button class="mini-action-btn" id="btnLaunchFw">🎆 Roshni Ka Patakha Urayein</button>`;
+          document.getElementById("btnLaunchFw").onclick = () =>
+            launchFirework(w * (0.25 + Math.random() * 0.5), h * (0.25 + Math.random() * 0.4));
+
+          interactiveCanvas.onpointerdown = (e) => {
+            const r = interactiveCanvas.getBoundingClientRect();
+            launchFirework(e.clientX - r.left, e.clientY - r.top);
+          };
+
+          const loop = () => {
+            iCtx.fillStyle = "rgba(22, 8, 26, 0.24)";
+            iCtx.fillRect(0, 0, w, h);
+
+            sanctuaryState.lanterns.forEach((l) => {
+              l.y += l.vy;
+              if (l.y < -30) { l.y = h + 20; l.x = Math.random() * w; }
+              iCtx.fillStyle = "rgba(255, 200, 110, 0.75)";
+              iCtx.beginPath();
+              roundRect(iCtx, l.x - l.r * 0.6, l.y - l.r, l.r * 1.2, l.r * 1.6, 5);
+              iCtx.fill();
+            });
+
+            for (let i = sanctuaryState.sparks.length - 1; i >= 0; i--) {
+              const s = sanctuaryState.sparks[i];
+              s.x += s.vx; s.y += s.vy; s.vy += 0.04; s.life -= 0.02;
+              if (s.life <= 0) { sanctuaryState.sparks.splice(i, 1); continue; }
+              iCtx.globalAlpha = s.life;
+              iCtx.fillStyle = s.col;
+              iCtx.beginPath();
+              iCtx.arc(s.x, s.y, 2.6, 0, Math.PI * 2);
+              iCtx.fill();
+              iCtx.globalAlpha = 1;
+            }
+            activeSanctuaryRAF = requestAnimationFrame(loop);
+          };
+          loop();
+        } else if (moodId === "sad") {
+          const fogCanvas = document.createElement("canvas");
+          fogCanvas.width = w;
+          fogCanvas.height = h;
+          const fCtx = fogCanvas.getContext("2d");
+          fCtx.fillStyle = "rgba(180, 195, 220, 0.86)";
+          fCtx.fillRect(0, 0, w, h);
+          fCtx.fillStyle = "#2b1630";
+          fCtx.font = "bold 14px -apple-system, sans-serif";
+          fCtx.textAlign = "center";
+          fCtx.fillText("✨ Ungli pher kar dhundh saaf karain, Maida ✨", w / 2, h / 2);
+
+          const wipe = (wx, wy) => {
+            fCtx.globalCompositeOperation = "destination-out";
+            const g = fCtx.createRadialGradient(wx, wy, 4, wx, wy, 28);
+            g.addColorStop(0, "rgba(0,0,0,1)");
+            g.addColorStop(1, "rgba(0,0,0,0)");
+            fCtx.fillStyle = g;
+            fCtx.beginPath();
+            fCtx.arc(wx, wy, 28, 0, Math.PI * 2);
+            fCtx.fill();
+            fCtx.globalCompositeOperation = "source-over";
+          };
+
+          interactiveCanvas.onpointermove = (e) => {
+            if (e.buttons > 0 || e.pointerType === "touch") {
+              const r = interactiveCanvas.getBoundingClientRect();
+              wipe(e.clientX - r.left, e.clientY - r.top);
+            }
+          };
+          interactiveCanvas.onpointerdown = (e) => {
+            const r = interactiveCanvas.getBoundingClientRect();
+            wipe(e.clientX - r.left, e.clientY - r.top);
+          };
+
+          sanctuaryControls.innerHTML = `<button class="mini-action-btn" id="btnClearFog">🌸 Poora Baagh Dekhiye</button>`;
+          document.getElementById("btnClearFog").onclick = () => {
+            fCtx.clearRect(0, 0, w, h);
+            playTouchSparkleChime();
+          };
+
+          const loop = () => {
+            const sky = iCtx.createLinearGradient(0, 0, 0, h);
+            sky.addColorStop(0, "#ff9ec4");
+            sky.addColorStop(0.6, "#ffd98e");
+            sky.addColorStop(1, "#38b000");
+            iCtx.fillStyle = sky;
+            iCtx.fillRect(0, 0, w, h);
+
+            iCtx.fillStyle = "#fff3b0";
+            iCtx.beginPath();
+            iCtx.arc(w * 0.8, h * 0.24, 24, 0, Math.PI * 2);
+            iCtx.fill();
+
+            for (let fx = 30; fx < w - 20; fx += 48) {
+              drawHeartShape(iCtx, fx, h * 0.72 + Math.sin(fx) * 10, 14, "#ff4d8d", 0.95);
+            }
+            iCtx.fillStyle = "#240c22";
+            iCtx.font = "bold 14.5px -apple-system, sans-serif";
+            iCtx.textAlign = "center";
+            iCtx.fillText("💖 Har Udaasi Ke Baad Khushiyan Aap Ki Hain 💖", w / 2, h * 0.45);
+
+            iCtx.drawImage(fogCanvas, 0, 0);
+            activeSanctuaryRAF = requestAnimationFrame(loop);
+          };
+          loop();
+        } else if (moodId === "bored") {
+          sanctuaryControls.innerHTML = `
+            <button class="mini-action-btn selected" data-game="catcher">💖 Heart Catcher</button>
+            <button class="mini-action-btn" data-game="memory">🃏 Pyari Jodi</button>
+            <button class="mini-action-btn" data-game="wheel">🎡 Love Wheel</button>
+            <button class="mini-action-btn" data-game="starpop">⭐ Star Pop</button>
+          `;
+          const launchGame = (gameType) => {
+            if (activeSanctuaryRAF) cancelAnimationFrame(activeSanctuaryRAF);
+            domOverlay.style.display = "none";
+            domOverlay.innerHTML = "";
+            interactiveCanvas.style.display = "block";
+            sanctuaryControls.querySelectorAll("button").forEach((b) =>
+              b.classList.toggle("selected", b.dataset.game === gameType)
+            );
+
+            if (gameType === "catcher") {
+              let basketX = w / 2;
+              let score = 0;
+              const items = [];
+              interactiveCanvas.onpointermove = (e) => {
+                const r = interactiveCanvas.getBoundingClientRect();
+                basketX = Math.max(25, Math.min(w - 25, e.clientX - r.left));
+              };
+              const loop = () => {
+                iCtx.fillStyle = "#190a1d";
+                iCtx.fillRect(0, 0, w, h);
+                if (Math.random() < 0.045) {
+                  items.push({ x: 20 + Math.random() * (w - 40), y: -15, vy: 2 + Math.random() * 1.8 });
+                }
+                for (let i = items.length - 1; i >= 0; i--) {
+                  const it = items[i];
+                  it.y += it.vy;
+                  drawHeartShape(iCtx, it.x, it.y, 12, "#ff7eb3", 1);
+                  if (Math.abs(it.x - basketX) < 32 && Math.abs(it.y - (h - 28)) < 20) {
+                    score++;
+                    items.splice(i, 1);
+                    playTouchSparkleChime();
+                  } else if (it.y > h + 20) {
+                    items.splice(i, 1);
+                  }
+                }
+                iCtx.fillStyle = "#ffd98e";
+                iCtx.beginPath();
+                roundRect(iCtx, basketX - 30, h - 32, 60, 14, 7);
+                iCtx.fill();
+
+                iCtx.fillStyle = "#fff";
+                iCtx.font = "bold 13px -apple-system, sans-serif";
+                iCtx.textAlign = "left";
+                iCtx.fillText(`💖 Pyaar Score: ${score}`, 14, 24);
+                activeSanctuaryRAF = requestAnimationFrame(loop);
+              };
+              loop();
+            } else if (gameType === "memory") {
+              interactiveCanvas.style.display = "none";
+              domOverlay.style.display = "block";
+              const symbols = ["💖", "🌹", "👑", "🦋", "💖", "🌹", "👑", "🦋"].sort(() => Math.random() - 0.5);
+              let flipped = [];
+              const grid = document.createElement("div");
+              grid.className = "memory-grid";
+              symbols.forEach((sym) => {
+                const card = document.createElement("div");
+                card.className = "mem-card";
+                card.textContent = "✨";
+                card.onclick = () => {
+                  if (card.classList.contains("flipped") || card.classList.contains("matched") || flipped.length === 2) return;
+                  card.classList.add("flipped");
+                  card.textContent = sym;
+                  flipped.push({ card, sym });
+                  playTouchSparkleChime();
+                  if (flipped.length === 2) {
+                    if (flipped[0].sym === flipped[1].sym) {
+                      flipped.forEach((f) => f.card.classList.add("matched"));
+                      flipped = [];
+                    } else {
+                      setTimeout(() => {
+                        flipped.forEach((f) => {
+                          f.card.classList.remove("flipped");
+                          f.card.textContent = "✨";
+                        });
+                        flipped = [];
+                      }, 650);
+                    }
+                  }
+                };
+                grid.appendChild(card);
+              });
+              domOverlay.appendChild(grid);
+            } else if (gameType === "wheel") {
+              let angle = 0;
+              let vel = 0;
+              const prizes = ["💖 Dheron Khushiyan", "🌹 Ek Gulab", "👑 Shahzadi", "🍫 Meethi Treat", "✨ Roshni", "💌 Nek Dua"];
+              interactiveCanvas.onpointerdown = () => {
+                vel = 0.38 + Math.random() * 0.2;
+                playTouchSparkleChime();
+              };
+              const loop = () => {
+                iCtx.fillStyle = "#190a1d";
+                iCtx.fillRect(0, 0, w, h);
+                angle += vel;
+                vel *= 0.985;
+                const cx = w / 2, cy = h / 2 + 6, r = Math.min(w, h) * 0.36;
+                const cols = ["#ff7eb3", "#9d4edd", "#f72585", "#b5179e", "#ff9e00", "#e056fd"];
+                for (let i = 0; i < 6; i++) {
+                  const a0 = angle + (i * Math.PI) / 3;
+                  const a1 = a0 + Math.PI / 3;
+                  iCtx.fillStyle = cols[i];
+                  iCtx.beginPath();
+                  iCtx.moveTo(cx, cy);
+                  iCtx.arc(cx, cy, r, a0, a1);
+                  iCtx.fill();
+                }
+                iCtx.fillStyle = "#ffd98e";
+                iCtx.beginPath();
+                iCtx.arc(cx, cy, 18, 0, Math.PI * 2);
+                iCtx.fill();
+                iCtx.fillStyle = "#fff";
+                iCtx.font = "bold 12px -apple-system, sans-serif";
+                iCtx.textAlign = "center";
+                const idx = Math.floor(((((-angle - Math.PI / 2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 3));
+                iCtx.fillText(`Tap to Spin • ${prizes[idx]}`, w / 2, 20);
+                activeSanctuaryRAF = requestAnimationFrame(loop);
+              };
+              loop();
+            } else if (gameType === "starpop") {
+              let popped = 0;
+              const stars = Array.from({ length: 12 }, () => ({
+                x: 24 + Math.random() * (w - 48),
+                y: 35 + Math.random() * (h - 60),
+                r: 14 + Math.random() * 6
+              }));
+              interactiveCanvas.onpointerdown = (e) => {
+                const r = interactiveCanvas.getBoundingClientRect();
+                const mx = e.clientX - r.left, my = e.clientY - r.top;
+                stars.forEach((st) => {
+                  if (Math.hypot(st.x - mx, st.y - my) < st.r + 10) {
+                    popped++;
+                    st.x = 24 + Math.random() * (w - 48);
+                    st.y = 35 + Math.random() * (h - 60);
+                    playTouchSparkleChime();
+                  }
+                });
+              };
+              const loop = () => {
+                iCtx.fillStyle = "#14081a";
+                iCtx.fillRect(0, 0, w, h);
+                stars.forEach((st) => {
+                  iCtx.fillStyle = "#ffd98e";
+                  iCtx.beginPath();
+                  iCtx.arc(st.x, st.y, st.r * 0.65, 0, Math.PI * 2);
+                  iCtx.fill();
+                });
+                iCtx.fillStyle = "#fff";
+                iCtx.font = "bold 13px -apple-system, sans-serif";
+                iCtx.textAlign = "left";
+                iCtx.fillText(`💖 Khushi Score: ${score}`, 14, 24);
+                activeSanctuaryRAF = requestAnimationFrame(loop);
+              };
+              loop();
+            } else if (gameType === "memory") {
+          };
+
+          sanctuaryControls.querySelectorAll("button").forEach((b) => {
+            b.onclick = () => launchGame(b.dataset.game);
+          });
+          launchGame("catcher");
+        } else if (moodId === "alone") {
+          const pts = [
+            [0.5, 0.36], [0.36, 0.25], [0.24, 0.36], [0.28, 0.54],
+            [0.5, 0.76], [0.72, 0.54], [0.76, 0.36], [0.64, 0.25]
+          ].map(([px, py]) => ({ x: px * w, y: py * h }));
+          let connected = 1;
+
+          interactiveCanvas.onpointerdown = () => {
+            connected = connected < pts.length ? connected + 1 : 1;
+            playTouchSparkleChime();
+          };
+          sanctuaryControls.innerHTML = `<button class="mini-action-btn" id="btnConnectAll">✨ Poora Dil Joriye</button>`;
+          document.getElementById("btnConnectAll").onclick = () => {
+            connected = pts.length;
+            playTouchSparkleChime();
+          };
+
+          const loop = () => {
+            iCtx.fillStyle = "#0e071a";
+            iCtx.fillRect(0, 0, w, h);
+            iCtx.strokeStyle = "#ffd98e";
+            iCtx.lineWidth = 2.5;
+            iCtx.beginPath();
+            for (let i = 0; i < connected; i++) {
+              const p = pts[i];
+              if (i === 0) iCtx.moveTo(p.x, p.y);
+              else iCtx.lineTo(p.x, p.y);
+            }
+            if (connected === pts.length) iCtx.closePath();
+            iCtx.stroke();
+
+            pts.forEach((p, idx) => {
+              iCtx.fillStyle = idx < connected ? "#ff7eb3" : "rgba(255,255,255,0.4)";
+              iCtx.beginPath();
+              iCtx.arc(p.x, p.y, idx < connected ? 6 : 4, 0, Math.PI * 2);
+              iCtx.fill();
+            });
+
+            iCtx.fillStyle = "#ffeaf4";
+            iCtx.font = "12px -apple-system, sans-serif";
+            iCtx.textAlign = "center";
+            iCtx.fillText(
+              connected === pts.length
+                ? "💖 Nek Duayein Har Pal Aap Ke Saath Hain, Maida 💖"
+                : `Tap kar ke sitare joriye (${connected}/${pts.length})`,
+              w / 2,
+              h - 14
+            );
+            activeSanctuaryRAF = requestAnimationFrame(loop);
+          };
+          loop();
+        } else if (moodId === "stressed") {
+          let t = 0;
+          const loop = () => {
+            t += 0.022;
+            const cycle = (Math.sin(t) + 1) / 2;
+            const radius = 36 + cycle * 44;
+            iCtx.fillStyle = "#101726";
+            iCtx.fillRect(0, 0, w, h);
+
+            const grad = iCtx.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, radius + 24);
+            grad.addColorStop(0, "rgba(255, 217, 142, 0.85)");
+            grad.addColorStop(0.6, "rgba(255, 126, 179, 0.45)");
+            grad.addColorStop(1, "rgba(255, 126, 179, 0)");
+            iCtx.fillStyle = grad;
+            iCtx.beginPath();
+            iCtx.arc(w / 2, h / 2, radius + 24, 0, Math.PI * 2);
+            iCtx.fill();
+
+            iCtx.fillStyle = "#fff7fb";
+            iCtx.font = "bold 14px -apple-system, sans-serif";
+            iCtx.textAlign = "center";
+            iCtx.fillText(Math.cos(t) > 0 ? "🌸 Saans Andar Lijiye..." : "🍃 Aahista Bahar Choriye...", w / 2, h - 18);
+            activeSanctuaryRAF = requestAnimationFrame(loop);
+          };
+          loop();
+        } else {
+          const orbs = Array.from({ length: 14 }, (_, idx) => ({
+            x: 28 + Math.random() * (w - 56),
+            y: 32 + Math.random() * (h - 64),
+            r: 14 + Math.random() * 8,
+            vy: -0.3 - Math.random() * 0.4,
+            label: idx % 2 === 0 ? "💖" : "✨"
+          }));
+          let message = "Maida, aap boht qabil-e-qadar hain 💖";
+          const notesByMood = {
+            tired: ["Pur-sukoon aaraam lijiye, Maida 🌙", "Aap ki thakan door ho jaye ✨", "Shab bakhair, Maida 💖"],
+            angry: ["Ghussa hawa mein ur gaya 🍃", "Thandak aur sukoon aap ke naam 🌸", "Aap muskurati hui boht pur-waqar lagti hain 💖"],
+            unmotivated: ["Aap har manzil paa sakti hain 👑", "Aap ki mehnat zaroor rang layegi ✨", "Aap ka noor sab se roshan hai 🏮"],
+            nostalgic: ["Har khubsurat yaad dil mein mehfooz hai 💌", "Beete lamhon ki meethi khushboo 🌹", "Aane wala kal aur bhi roshan hoga ✨"],
+            laugh: ["Aap ki khilkhilahat sab se khubsurat hai 🥰", "Hansi har mahol ko roshan kar deti hai 🌸", "Bas yunhi hansti rahiye, Maida 😊"]
+          };
+
+          interactiveCanvas.onpointerdown = (e) => {
+            const r = interactiveCanvas.getBoundingClientRect();
+            const mx = e.clientX - r.left, my = e.clientY - r.top;
+            orbs.forEach((o) => {
+              if (Math.hypot(o.x - mx, o.y - my) < o.r + 14) {
+                o.y = h + 15;
+                o.x = 28 + Math.random() * (w - 56);
+                const pool = notesByMood[moodId] || notesByMood.laugh;
+                message = pool[Math.floor(Math.random() * pool.length)];
+                playTouchSparkleChime();
+              }
+            });
+          };
+
+          const loop = () => {
+            iCtx.fillStyle = "#170b1e";
+            iCtx.fillRect(0, 0, w, h);
+            orbs.forEach((o) => {
+              o.y += o.vy;
+              if (o.y < -20) { o.y = h + 18; o.x = 28 + Math.random() * (w - 56); }
+              iCtx.fillStyle = "rgba(255, 126, 179, 0.25)";
+              iCtx.beginPath();
+              iCtx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+              iCtx.fill();
+              iCtx.font = "16px serif";
+              iCtx.textAlign = "center";
+              iCtx.fillText(o.label, o.x, o.y + 6);
+            });
+
+            iCtx.fillStyle = "#ffd98e";
+            iCtx.font = "bold 12.5px -apple-system, sans-serif";
+            iCtx.textAlign = "center";
+            iCtx.fillText(message, w / 2, h - 14);
+            activeSanctuaryRAF = requestAnimationFrame(loop);
+          };
+          loop();
+        }
+      }
+
+      /* ========================================================================
+         7. AAINA-E-MUSKURAHAT 3-PHOTO GALLERY CONTROLS & SWIPE
+         ======================================================================== */
+      let currentPhotoIdx = 0;
+
+      function showPhotoSlide(idx) {
+        currentPhotoIdx = (idx + 3) % 3;
+        document.querySelectorAll(".photo-slide").forEach((el, i) => {
+          el.classList.toggle("active", i === currentPhotoIdx);
+        });
+        document.querySelectorAll(".photo-dot").forEach((el, i) => {
+          el.classList.toggle("active", i === currentPhotoIdx);
+        });
+      }
+
+      document.getElementById("prevPhotoBtn").onclick = () => {
+        showPhotoSlide(currentPhotoIdx - 1);
+        playTouchSparkleChime();
+      };
+      document.getElementById("nextPhotoBtn").onclick = () => {
+        showPhotoSlide(currentPhotoIdx + 1);
+        playTouchSparkleChime();
+      };
+      document.querySelectorAll(".photo-dot").forEach((dot) => {
+        dot.onclick = () => {
+          showPhotoSlide(Number(dot.dataset.idx));
+          playTouchSparkleChime();
+        };
+      });
+
+      let touchStartX = 0;
+      const photoStage = document.getElementById("photoStage");
+      photoStage.addEventListener("touchstart", (e) => {
+        touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      photoStage.addEventListener("touchend", (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 40) {
+          showPhotoSlide(dx < 0 ? currentPhotoIdx + 1 : currentPhotoIdx - 1);
+          playTouchSparkleChime();
+        }
+      }, { passive: true });
+
+      /* ========================================================================
+         7. SYNC HOME BADGES, 3D TILT & OPEN MOOD DETAIL VIEW
+         ======================================================================== */
+      function syncHomeCardBadges() {
+        const savedState = loadProgressState();
+        const today = getTodayDateKey();
+
+        MOODS.forEach((m) => {
+          const entry = savedState[m.id];
+          const dayNum = entry ? entry.dayIndex : 1;
+          const doneCount = entry && entry.lastVisitDate === today
+            ? entry.completedItems.filter(Boolean).length
+            : 0;
+          const pct = (doneCount / 5) * 100;
+
+          const pill = document.getElementById(`pill-${m.id}`);
+          const bar = document.getElementById(`bar-${m.id}`);
+          if (pill) pill.textContent = `Safar ${dayNum} / 2000`;
+          if (bar) bar.style.width = `${pct}%`;
+        });
+      }
+
+      function attachMoodCardInteractions() {
+        document.querySelectorAll(".mood-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            openMoodExperience(card.dataset.mood);
+          });
+
+          card.addEventListener("pointermove", (e) => {
+            if (e.pointerType !== "mouse") return;
+            const rect = card.getBoundingClientRect();
+            const nx = (e.clientX - rect.left) / rect.width - 0.5;
+            const ny = (e.clientY - rect.top) / rect.height - 0.5;
+            card.style.transform = `perspective(600px) rotateY(${nx * 10}deg) rotateX(${-ny * 10}deg) translateY(-3px)`;
+          });
+
+          card.addEventListener("pointerleave", () => {
+            card.style.transform = "";
+          });
+        });
+      }
+
+      function openMoodExperience(moodId) {
+        const mood = MOODS.find((m) => m.id === moodId);
+        if (!mood) return;
+
+        const dayState = getOrAdvanceMoodDayState(moodId, true);
+        const dailyItems = generateDailyItemsForMood(moodId, dayState.dayIndex);
+
+        document.getElementById("homeView").classList.add("hidden");
+        const detailView = document.getElementById("moodDetailView");
+        detailView.classList.remove("active");
+        void detailView.offsetWidth;
+        detailView.classList.add("active");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        document.getElementById("detailDayBadge").textContent = `Safar ${dayState.dayIndex} / 2000 ✨`;
+        document.getElementById("detailBigEmoji").textContent = mood.emoji;
+        document.getElementById("detailMoodTitle").textContent = mood.title;
+        document.getElementById("detailSoundName").textContent = `🎵 Dhun: ${MOOD_SOUNDSCAPES[moodId].name}`;
+        document.getElementById("detailRomanticIntro").textContent = mood.intro;
+        document.getElementById("sanctuaryTitle").textContent = mood.sanctuaryTitle;
+        document.getElementById("sanctuaryHint").textContent = mood.sanctuaryHint;
+
+        startMoodSoundscape(moodId);
+        initMoodSanctuary(moodId);
+        renderDailyChecklist(moodId, dayState, dailyItems);
+      }
+
+      function renderDailyChecklist(moodId, dayState, dailyItems) {
+        const listEl = document.getElementById("dailyTaskList");
+        const updateProgressUI = () => {
+          const doneCount = dayState.completedItems.filter(Boolean).length;
+          document.getElementById("dailyProgressPill").textContent = `✅ ${doneCount}/5 Mukammal`;
+          document.getElementById("dailyProgressFill").style.width = `${(doneCount / 5) * 100}%`;
+          const banner = document.getElementById("celebrationBanner");
+          if (doneCount === 5) {
+            banner.classList.add("show");
+          } else {
+            banner.classList.remove("show");
+          }
+        };
+
+        listEl.innerHTML = dailyItems.map((item, idx) => {
+          const checked = Boolean(dayState.completedItems[idx]);
+          return `
+            <div class="task-item ${checked ? "completed" : ""}" data-idx="${idx}">
+              <div class="task-checkbox">${checked ? "✓" : ""}</div>
+              <div class="task-content">
+                <span class="task-type-badge">${item.badge}</span>
+                <p class="task-text">${item.text}</p>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        listEl.querySelectorAll(".task-item").forEach((el) => {
+          el.addEventListener("click", (e) => {
+            const idx = Number(el.dataset.idx);
+            dayState.completedItems[idx] = !dayState.completedItems[idx];
+
+            const fullState = loadProgressState();
+            fullState[moodId] = dayState;
+            saveProgressState(fullState);
+
+            el.classList.toggle("completed", dayState.completedItems[idx]);
+            el.querySelector(".task-checkbox").textContent = dayState.completedItems[idx] ? "✓" : "";
+
+            if (dayState.completedItems[idx]) {
+              spawnTouchBurst(e.clientX || W / 2, e.clientY || H / 2, 18);
+              playTouchSparkleChime();
+            }
+            updateProgressUI();
+
+            if (dayState.completedItems.every(Boolean)) {
+              for (let b = 0; b < 4; b++) {
+                setTimeout(() => {
+                  spawnTouchBurst(W * (0.2 + b * 0.2), H * 0.35, 22);
+                  playTouchSparkleChime();
+                }, b * 160);
+              }
+            }
+          });
+        });
+
+        updateProgressUI();
+      }
+
+      function returnToHomeView() {
+        stopSanctuaryLoop();
+        document.getElementById("moodDetailView").classList.remove("active");
+        document.getElementById("homeView").classList.remove("hidden");
+        startMoodSoundscape("home");
+        syncHomeCardBadges();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      /* ========================================================================
+         9. INITIALIZATION ON WINDOW LOAD
+         ======================================================================== */
+      function bootMoodBoxApp() {
+        try { generateKeepsakeAppIcon(); } catch (e) {}
+        try { applyTimeOfDayTheme(); } catch (e) {}
+        syncHomeCardBadges();
+        attachMoodCardInteractions();
+        try { animateGlobalMagic(); } catch (e) {}
+
+        const soundBtn = document.getElementById("soundToggleBtn");
+        if (soundBtn && !soundBtn.dataset.bound) {
+          soundBtn.dataset.bound = "1";
+          soundBtn.addEventListener("click", toggleSound);
+        }
+
+        const backBtn = document.getElementById("backToHomeBtn");
+        if (backBtn && !backBtn.dataset.bound) {
+          backBtn.dataset.bound = "1";
+          backBtn.addEventListener("click", returnToHomeView);
+        }
+
+        const brandTrigger = document.getElementById("brandHomeTrigger");
+        if (brandTrigger && !brandTrigger.dataset.bound) {
+          brandTrigger.dataset.bound = "1";
+          brandTrigger.addEventListener("click", () => {
+            if (document.getElementById("moodDetailView").classList.contains("active")) {
+              returnToHomeView();
+            }
+          });
+        }
+
+        const affirmStrip = document.getElementById("loveAffirmationStrip");
+        if (affirmStrip && !affirmStrip.dataset.bound) {
+          affirmStrip.dataset.bound = "1";
+          affirmStrip.addEventListener("click", () => {
+            affirmationIdx = (affirmationIdx + 1) % LOVE_AFFIRMATIONS.length;
+            const textEl = document.getElementById("loveAffirmationText");
+            if (!textEl) return;
+            textEl.style.opacity = "0";
+            setTimeout(() => {
+              textEl.textContent = `"${LOVE_AFFIRMATIONS[affirmationIdx]}"`;
+              textEl.style.opacity = "1";
+            }, 180);
+            playTouchSparkleChime();
+          });
+        }
+      }
+
+      if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", bootMoodBoxApp);
+      } else {
+        bootMoodBoxApp();
+      }
+    })();
+  </script>
+</body>
+</html>
